@@ -1,15 +1,15 @@
 
 const express = require("express");
 const Groq = require("groq-sdk");
-require("dotenv").config();
 const path = require("path");
+const { randomUUID } = require("crypto");
+require("dotenv").config();
 
 const app = express();
 
 app.use(express.json({ limit: "20mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
-// GROQ AI
 const groq = new Groq({
     apiKey: process.env.GROQ_API_KEY,
     timeout: 60000,
@@ -18,11 +18,17 @@ const groq = new Groq({
 
 const AI_MODEL = "openai/gpt-oss-120b";
 
-// VIDEO SOZLAMALARI
 const AGNES_URL = "https://apihub.agnes-ai.com";
 const VIDEO_MODEL = "agnes-video-2.5-flash";
 
-// AGNES API SO'ROVI
+// Video vazifalarini vaqtincha xotirada saqlash
+const videoTasks = new Map();
+
+function kutish(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// AGNES API
 async function agnesRequest(url, options = {}) {
     return fetch(url, {
         ...options,
@@ -54,7 +60,7 @@ async function tarjima(prompt) {
     return result.choices[0].message.content.trim();
 }
 
-// ASOSIY CHAT
+// CHAT
 app.post("/chat", async (req, res) => {
     try {
         const { messages } = req.body;
@@ -66,7 +72,7 @@ app.post("/chat", async (req, res) => {
         }
 
         if (!process.env.GROQ_API_KEY) {
-            throw new Error("GROQ_API_KEY .env faylida topilmadi.");
+            throw new Error("GROQ_API_KEY topilmadi.");
         }
 
         const response = await groq.chat.completions.create({
@@ -85,11 +91,7 @@ app.post("/chat", async (req, res) => {
         });
 
     } catch (error) {
-        console.error("\n========== CHAT XATOLIGI ==========");
-        console.error(error);
-        console.error("Sababi:", error.cause);
-        console.error("Kod:", error.status);
-        console.error("===================================\n");
+        console.error("CHAT XATOLIGI:", error);
 
         res.status(500).json({
             reply: "AI bilan bog'lanishda xatolik yuz berdi."
@@ -131,10 +133,7 @@ app.post("/generate-image", async (req, res) => {
 
         if (!response.ok) {
             const errorText = await response.text();
-            throw new Error(
-                "Pollinations xatosi: " +
-                response.status + " " + errorText
-            );
+            throw new Error("Pollinations: " + response.status + " " + errorText);
         }
 
         const contentType =
@@ -157,7 +156,96 @@ app.post("/generate-image", async (req, res) => {
     }
 });
 
-// VIDEO YARATISH
+// AGNES NAVBATI TO'LIGINI ANIQLASH
+function navbatTolami(data, status) {
+    const message = JSON.stringify(data || {}).toLowerCase();
+
+    return (
+        status === 503 &&
+        (
+            message.includes("video_queue_full") ||
+            message.includes("video query is full") ||
+            message.includes("queue is full")
+        )
+    );
+}
+
+// VIDEO YARATISHNI ORQA FONDA BAJARISH
+async function videoYaratish(task, videoBody) {
+    const kutishVaqtlari = [30000, 60000, 120000];
+
+    for (let urinish = 0; urinish <= kutishVaqtlari.length; urinish++) {
+        try {
+            task.status = "processing";
+            task.message = `Video yaratish urinishi: ${urinish + 1}`;
+
+            const response = await agnesRequest(
+                AGNES_URL + "/v1/videos",
+                {
+                    method: "POST",
+                    body: JSON.stringify(videoBody)
+                }
+            );
+
+            const text = await response.text();
+
+            let data = {};
+            try {
+                data = JSON.parse(text);
+            } catch {
+                data = { message: text };
+            }
+
+            if (!response.ok) {
+                if (
+                    navbatTolami(data, response.status) &&
+                    urinish < kutishVaqtlari.length
+                ) {
+                    const delay = kutishVaqtlari[urinish];
+
+                    task.status = "queued";
+                    task.message =
+                        `${delay / 1000} soniyadan keyin qayta uriniladi.`;
+
+                    console.log(task.message);
+
+                    await kutish(delay);
+                    continue;
+                }
+
+                throw new Error(
+                    data.error?.message ||
+                    data.message ||
+                    "Agnes video xatosi: " + response.status
+                );
+            }
+
+            const videoId = data.video_id || data.id;
+
+            if (!videoId) {
+                throw new Error("Agnes video ID qaytarmadi.");
+            }
+
+            task.providerVideoId = videoId;
+            task.status = "processing";
+            task.message = "Video yaratish boshlandi.";
+
+            console.log("Agnes video ID:", videoId);
+            return;
+
+        } catch (error) {
+            console.error("VIDEO URINISH XATOSI:", error.message);
+
+            task.status = "failed";
+            task.error = error.message;
+            task.message = "Video yaratilmadi.";
+
+            return;
+        }
+    }
+}
+
+// VIDEO YARATISH SO'ROVI
 app.post("/generate-video", async (req, res) => {
     try {
         const { prompt, image } = req.body;
@@ -174,6 +262,15 @@ app.post("/generate-video", async (req, res) => {
             });
         }
 
+        if (image && (
+            typeof image !== "string" ||
+            !image.startsWith("data:image/")
+        )) {
+            return res.status(400).json({
+                error: "Rasm formati noto'g'ri."
+            });
+        }
+
         const englishPrompt = await tarjima(prompt);
 
         const videoBody = {
@@ -187,54 +284,36 @@ app.post("/generate-video", async (req, res) => {
         };
 
         if (image) {
-            if (
-                typeof image !== "string" ||
-                !image.startsWith("data:image/")
-            ) {
-                return res.status(400).json({
-                    error: "Rasm formati noto'g'ri."
-                });
-            }
-
             videoBody.first_frame = image;
         }
 
-        const response = await agnesRequest(
-            AGNES_URL + "/v1/videos",
-            {
-                method: "POST",
-                body: JSON.stringify(videoBody)
-            }
-        );
+        const localId = randomUUID();
 
-        const data = await response.json();
+        const task = {
+            status: "queued",
+            message: "Video navbatga qo'yildi.",
+            providerVideoId: null,
+            video: null,
+            error: null,
+            createdAt: Date.now()
+        };
 
-        if (!response.ok) {
-            console.error("AGNES VIDEO XATOSI:", data);
+        videoTasks.set(localId, task);
 
-            return res.status(502).json({
-                error: data.error?.message ||
-                    data.message ||
-                    "Video xizmatida xatolik yuz berdi."
-            });
-        }
-
-        const videoId = data.video_id || data.id;
-
-        if (!videoId) {
-            return res.status(502).json({
-                error: "Video ID qaytmadi."
-            });
-        }
+        // Video yaratish foydalanuvchini kutdirmasdan boshlanadi
+        videoYaratish(task, videoBody).catch(error => {
+            task.status = "failed";
+            task.error = error.message;
+        });
 
         res.json({
-            videoId,
+            videoId: localId,
             model: VIDEO_MODEL,
             message: "Video yaratish boshlandi."
         });
 
     } catch (error) {
-        console.error("VIDEO XATOLIGI:", error);
+        console.error("VIDEO SO'ROV XATOSI:", error);
 
         res.status(500).json({
             error: "Video yaratishda xatolik: " + error.message
@@ -247,6 +326,58 @@ app.get("/video-status/:videoId", async (req, res) => {
     try {
         const videoId = req.params.videoId;
 
+        const task = videoTasks.get(videoId);
+
+        if (task) {
+            if (task.status === "queued" || !task.providerVideoId) {
+                return res.json({
+                    status: task.status,
+                    message: task.message,
+                    video: null,
+                    error: task.error
+                });
+            }
+
+            if (task.status === "failed") {
+                return res.json({
+                    status: "failed",
+                    video: null,
+                    error: task.error
+                });
+            }
+
+            const url =
+                AGNES_URL +
+                "/agnesapi?video_id=" +
+                encodeURIComponent(task.providerVideoId) +
+                "&model_name=" +
+                encodeURIComponent(VIDEO_MODEL);
+
+            const response = await agnesRequest(url, {
+                method: "GET"
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                return res.status(502).json({
+                    status: "processing",
+                    video: null,
+                    error: "Video holatini tekshirishda xatolik."
+                });
+            }
+
+            const status = data.status || data.data?.status;
+            const video = data.url || data.data?.url || null;
+
+            return res.json({
+                status: status || "processing",
+                video,
+                error: data.error || null
+            });
+        }
+
+        // Eski video ID lar uchun
         const url =
             AGNES_URL +
             "/agnesapi?video_id=" +
@@ -261,21 +392,19 @@ app.get("/video-status/:videoId", async (req, res) => {
         const data = await response.json();
 
         if (!response.ok) {
-            console.error("VIDEO STATUS XATOSI:", data);
-
             return res.status(502).json({
                 error: "Video holatini tekshirib bo'lmadi."
             });
         }
 
         res.json({
-            status: data.status,
-            video: data.url || null,
+            status: data.status || data.data?.status,
+            video: data.url || data.data?.url || null,
             error: data.error || null
         });
 
     } catch (error) {
-        console.error("VIDEO TEKSHIRISH XATOSI:", error);
+        console.error("VIDEO STATUS XATOSI:", error);
 
         res.status(500).json({
             error: "Video holatini tekshirishda xatolik."
@@ -283,12 +412,12 @@ app.get("/video-status/:videoId", async (req, res) => {
     }
 });
 
-// SERVERNI ISHGA TUSHIRISH
+// SERVER
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, "0.0.0.0", () => {
     console.log("================================");
     console.log("HELLO AI ishga tushdi!");
-    console.log(`Port: ${PORT}`);
+    console.log("Port: " + PORT);
     console.log("================================");
 });
