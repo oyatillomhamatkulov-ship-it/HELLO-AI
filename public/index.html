@@ -1,0 +1,555 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HELLO AI</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0b1120;
+    color: white;
+}
+
+header {
+    padding: 22px;
+    text-align: center;
+    background: #111c31;
+    border-bottom: 1px solid #263751;
+}
+
+header h1 {
+    margin: 0;
+    color: #00c8ff;
+    font-size: 30px;
+}
+
+header p {
+    color: #9fb3cc;
+}
+
+.container {
+    max-width: 950px;
+    margin: auto;
+    padding: 20px;
+}
+
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    background: #1d3555;
+    color: white;
+    cursor: pointer;
+    font-size: 15px;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #00aeea;
+    transform: translateY(-4px) scale(1.04);
+    box-shadow: 0 8px 20px #00c8ff55;
+}
+
+button:active {
+    transform: scale(0.96);
+}
+
+.tabs button.active {
+    background: #008fca;
+}
+
+.panel {
+    display: none;
+    background: #142239;
+    padding: 20px;
+    border-radius: 15px;
+    border: 1px solid #29415f;
+}
+
+.panel.active {
+    display: block;
+}
+
+h2 {
+    color: #00c8ff;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 14px;
+    margin: 10px 0;
+    border: 1px solid #36506f;
+    border-radius: 10px;
+    background: #0c1729;
+    color: white;
+    font-size: 16px;
+}
+
+textarea {
+    resize: vertical;
+    min-height: 90px;
+}
+
+.chat-box {
+    height: 350px;
+    overflow-y: auto;
+    padding: 12px;
+    background: #0c1729;
+    border-radius: 10px;
+    margin-bottom: 12px;
+}
+
+.message {
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 10px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.user {
+    background: #174c75;
+    text-align: right;
+}
+
+.ai {
+    background: #263751;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.result {
+    margin-top: 18px;
+    overflow-wrap: anywhere;
+}
+
+.result img, .result video {
+    max-width: 100%;
+    border-radius: 12px;
+    margin-top: 12px;
+}
+
+.status {
+    color: #9edcff;
+    margin-top: 12px;
+    white-space: pre-wrap;
+}
+
+.small {
+    color: #91a6c0;
+    font-size: 13px;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #7187a4;
+}
+
+@media(max-width:600px) {
+    .container {
+        padding: 12px;
+    }
+
+    .tabs button {
+        flex: 1;
+        min-width: 42%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🤖 HELLO AI</h1>
+    <p>Sizning shaxsiy sun'iy intellektingiz</p>
+</header>
+
+<div class="container">
+
+    <div class="tabs">
+        <button class="active" onclick="och('chat', this)">💬 Chat</button>
+        <button onclick="och('rasm', this)">🎨 Rasm</button>
+        <button onclick="och('matnVideo', this)">🎬 Matndan video</button>
+        <button onclick="och('rasmVideo', this)">🖼️ Rasmdan video</button>
+    </div>
+
+    <!-- CHAT -->
+    <section id="chat" class="panel active">
+        <h2>💬 HELLO AI bilan suhbat</h2>
+
+        <div id="chatBox" class="chat-box"></div>
+
+        <input id="messageInput" placeholder="Xabaringizni yozing...">
+
+        <div class="actions">
+            <button onclick="yuborish()">📨 Yuborish</button>
+            <button onclick="ovozniEshit()">🎤 Gapirish</button>
+            <button onclick="ovozniToxtatish()">🔇 To'xtatish</button>
+        </div>
+    </section>
+
+    <!-- RASM -->
+    <section id="rasm" class="panel">
+        <h2>🎨 AI rasm yaratish</h2>
+
+        <textarea id="imagePrompt"
+            placeholder="Qanday rasm yaratamiz?"></textarea>
+
+        <button onclick="rasmYaratish()">✨ Rasm yaratish</button>
+
+        <div id="imageStatus" class="status"></div>
+        <div id="imageResult" class="result"></div>
+    </section>
+
+    <!-- MATNDAN VIDEO -->
+    <section id="matnVideo" class="panel">
+        <h2>🎬 Matndan video yaratish</h2>
+
+        <textarea id="textVideoPrompt"
+            placeholder="Masalan: Tog'lar ustidan burgut uchmoqda..."></textarea>
+
+        <button onclick="matndanVideo()">🎥 Video yaratish</button>
+
+        <div id="textVideoStatus" class="status"></div>
+        <div id="textVideoResult" class="result"></div>
+    </section>
+
+    <!-- RASMDAN VIDEO -->
+    <section id="rasmVideo" class="panel">
+        <h2>🖼️ Rasmdan video yaratish</h2>
+
+        <p class="small">Harakatlantirmoqchi bo'lgan rasmingizni tanlang.</p>
+
+        <input id="videoImage" type="file" accept="image/*">
+
+        <textarea id="imageVideoPrompt"
+            placeholder="Rasmda nima harakat qilsin?"></textarea>
+
+        <button onclick="rasmdanVideo()">🎞️ Video yaratish</button>
+
+        <div id="imageVideoStatus" class="status"></div>
+        <div id="imageVideoResult" class="result"></div>
+    </section>
+
+</div>
+
+<footer>
+    HELLO AI © 2026 | OYATILLO
+</footer>
+
+<script>
+let suhbatTarixi = [];
+
+function och(id, tugma) {
+    document.querySelectorAll(".panel").forEach(p => {
+        p.classList.remove("active");
+    });
+
+    document.querySelectorAll(".tabs button").forEach(b => {
+        b.classList.remove("active");
+    });
+
+    document.getElementById(id).classList.add("active");
+    tugma.classList.add("active");
+}
+
+function xabarQosh(text, turi) {
+    const box = document.getElementById("chatBox");
+    const div = document.createElement("div");
+
+    div.className = "message " + turi;
+    div.textContent = text;
+
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+}
+
+async function yuborish() {
+    const input = document.getElementById("messageInput");
+    const text = input.value.trim();
+
+    if (!text) return;
+
+    xabarQosh(text, "user");
+    suhbatTarixi.push({
+        role: "user",
+        content: text
+    });
+
+    input.value = "";
+
+    try {
+        const response = await fetch("/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                messages: suhbatTarixi
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.reply || "Xatolik");
+        }
+
+        xabarQosh(data.reply, "ai");
+
+        suhbatTarixi.push({
+            role: "assistant",
+            content: data.reply
+        });
+
+    } catch (error) {
+        xabarQosh("Xatolik: " + error.message, "ai");
+    }
+}
+
+document.getElementById("messageInput")
+    .addEventListener("keydown", function(e) {
+        if (e.key === "Enter") yuborish();
+    });
+
+function ovozniEshit() {
+    const Recognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (!Recognition) {
+        alert("Brauzeringiz ovozli boshqaruvni qo'llamaydi.");
+        return;
+    }
+
+    const recognition = new Recognition();
+    recognition.lang = "uz-UZ";
+
+    recognition.onresult = function(event) {
+        document.getElementById("messageInput").value =
+            event.results[0][0].transcript;
+
+        yuborish();
+    };
+
+    recognition.start();
+}
+
+function ovozniToxtatish() {
+    speechSynthesis.cancel();
+}
+
+async function rasmYaratish() {
+    const prompt =
+        document.getElementById("imagePrompt").value.trim();
+
+    const status = document.getElementById("imageStatus");
+    const result = document.getElementById("imageResult");
+
+    if (!prompt) {
+        status.textContent = "Avval rasm tavsifini yozing!";
+        return;
+    }
+
+    status.textContent = "⏳ Rasm yaratilmoqda...";
+    result.innerHTML = "";
+
+    try {
+        const response = await fetch("/generate-image", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ prompt })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Xatolik");
+        }
+
+        const img = document.createElement("img");
+        img.src = data.image;
+        img.alt = "HELLO AI yaratgan rasm";
+
+        result.appendChild(img);
+        status.textContent = "✅ Rasm tayyor!";
+
+    } catch (error) {
+        status.textContent = "❌ " + error.message;
+    }
+}
+
+async function videoYaratish(prompt, image, status, result) {
+    status.textContent = "⏳ Video yaratish boshlanmoqda...";
+    result.innerHTML = "";
+
+    try {
+        const response = await fetch("/generate-video", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                prompt,
+                image: image || undefined
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Video yaratib bo'lmadi.");
+        }
+
+        if (!data.videoId) {
+            throw new Error("Video ID olinmadi.");
+        }
+
+        status.textContent = "⏳ Video tayyorlanmoqda...";
+
+        // Har 5 soniyada video holatini tekshirish
+        for (let i = 0; i < 60; i++) {
+            await new Promise(resolve => setTimeout(resolve, 5000));
+
+            const check = await fetch(
+                "/video-status/" + encodeURIComponent(data.videoId)
+            );
+
+            const state = await check.json();
+
+            if (!check.ok) {
+                throw new Error(state.error || "Holatni tekshirishda xato.");
+            }
+
+            if (
+                state.status === "completed" ||
+                state.status === "succeeded" ||
+                state.status === "success"
+            ) {
+                if (!state.video) {
+                    throw new Error("Tayyor video manzili kelmadi.");
+                }
+
+                const video = document.createElement("video");
+                video.src = state.video;
+                video.controls = true;
+                video.playsInline = true;
+
+                result.appendChild(video);
+                status.textContent = "✅ Video tayyor!";
+                return;
+            }
+
+            if (
+                state.status === "failed" ||
+                state.status === "error"
+            ) {
+                throw new Error(state.error || "Video yaratilmadi.");
+            }
+
+            status.textContent =
+                "⏳ Video tayyorlanmoqda... " + (i + 1) + "/60";
+        }
+
+        status.textContent =
+            "Video hali tayyor emas. Keyinroq qayta tekshiring.";
+
+    } catch (error) {
+        status.textContent = "❌ " + error.message;
+    }
+}
+
+function matndanVideo() {
+    const prompt =
+        document.getElementById("textVideoPrompt").value.trim();
+
+    const status = document.getElementById("textVideoStatus");
+    const result = document.getElementById("textVideoResult");
+
+    if (!prompt) {
+        status.textContent = "Video tavsifini yozing!";
+        return;
+    }
+
+    videoYaratish(prompt, null, status, result);
+}
+
+async function rasmdanVideo() {
+    const file =
+        document.getElementById("videoImage").files[0];
+
+    const prompt =
+        document.getElementById("imageVideoPrompt").value.trim();
+
+    const status =
+        document.getElementById("imageVideoStatus");
+
+    const result =
+        document.getElementById("imageVideoResult");
+
+    if (!file) {
+        status.textContent = "Avval rasm tanlang!";
+        return;
+    }
+
+    if (!prompt) {
+        status.textContent = "Harakat tavsifini yozing!";
+        return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+        status.textContent = "Faqat rasm faylini tanlang.";
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        status.textContent = "Rasm hajmi 5 MB dan kichik bo'lsin.";
+        return;
+    }
+
+    status.textContent = "⏳ Rasm tayyorlanmoqda...";
+
+    const reader = new FileReader();
+
+    reader.onload = function() {
+        videoYaratish(
+            prompt,
+            reader.result,
+            status,
+            result
+        );
+    };
+
+    reader.onerror = function() {
+        status.textContent = "Rasmni o'qib bo'lmadi.";
+    };
+
+    reader.readAsDataURL(file);
+}
+</script>
+
+</body>
+</html>
