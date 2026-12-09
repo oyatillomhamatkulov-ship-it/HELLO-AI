@@ -4,259 +4,586 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d1b">
 <title>HELLO AI</title>
 
 <style>
-* {
-    box-sizing: border-box;
+:root {
+    --bg:#080d1b;
+    --panel:#111d33;
+    --line:rgba(153,178,220,.16);
+    --text:#f4f7ff;
+    --muted:#93a3bf;
+    --blue:#42b8ff;
+    --violet:#8068ff;
 }
+
+* {box-sizing:border-box}
 
 body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #0b1120;
-    color: white;
+    margin:0;
+    min-height:100vh;
+    font-family:Arial,sans-serif;
+    color:var(--text);
+    background:
+    radial-gradient(ellipse at 12% 0%,#17335b 0,transparent 35%),
+    radial-gradient(ellipse at 95% 15%,#2b2054 0,transparent 30%),
+    var(--bg);
 }
 
-header {
-    padding: 22px;
-    text-align: center;
-    background: #111c31;
-    border-bottom: 1px solid #263751;
+button,input,textarea {font:inherit}
+
+.app {
+    min-height:100vh;
+    display:grid;
+    grid-template-columns:255px minmax(0,1fr);
 }
 
-header h1 {
-    margin: 0;
-    color: #00c8ff;
-    font-size: 30px;
+.sidebar {
+    padding:25px 17px;
+    border-right:1px solid var(--line);
+    background:rgba(7,13,27,.82);
+    display:flex;
+    flex-direction:column;
+    gap:25px;
 }
 
-header p {
-    color: #9fb3cc;
+.brand {
+    display:flex;
+    align-items:center;
+    gap:11px;
+    padding:0 7px;
 }
 
-.container {
-    max-width: 950px;
-    margin: auto;
-    padding: 20px;
+.logo {
+    width:45px;
+    height:45px;
+    display:grid;
+    place-items:center;
+    border-radius:15px;
+    background:linear-gradient(135deg,#28c9e9,#7861ff);
+    font-size:23px;
+    box-shadow:0 8px 28px #42b8ff40;
 }
 
-.tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 20px;
+.brand strong {font-size:19px}
+.brand small {
+    display:block;
+    color:var(--muted);
+    font-size:11px;
+    margin-top:4px;
 }
 
-button {
-    border: none;
-    border-radius: 10px;
-    padding: 12px 18px;
-    background: #1d3555;
-    color: white;
-    cursor: pointer;
-    font-size: 15px;
-    transition: 0.3s;
+.nav-label {
+    font-size:10px;
+    letter-spacing:1.8px;
+    color:#7183a3;
+    font-weight:bold;
+    padding:0 10px;
 }
 
-button:hover {
-    background: #00aeea;
-    transform: translateY(-4px) scale(1.04);
-    box-shadow: 0 8px 20px #00c8ff55;
+.tabs {display:grid;gap:8px}
+
+.tabs button {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    text-align:left;
+    width:100%;
+    padding:13px 14px;
+    border:1px solid transparent;
+    border-radius:13px;
+    background:transparent;
+    color:#b6c2d8;
+    cursor:pointer;
+    transition:.2s;
 }
 
-button:active {
-    transform: scale(0.96);
+.tabs button:hover {
+    background:#20385b80;
+    color:white;
+    transform:translateX(2px);
 }
 
 .tabs button.active {
-    background: #008fca;
+    color:white;
+    border-color:#4b9de94d;
+    background:linear-gradient(100deg,#268fce38,#8068ff20);
+    box-shadow:inset 3px 0 #42b8ff;
 }
+
+.nav-icon {
+    width:24px;
+    text-align:center;
+    font-size:18px;
+}
+
+.side-card {
+    margin-top:auto;
+    padding:16px;
+    border:1px solid var(--line);
+    border-radius:16px;
+    background:linear-gradient(145deg,#218bc322,#8068ff18);
+}
+
+.side-card b {font-size:13px}
+
+.side-card p {
+    font-size:11px;
+    line-height:1.6;
+    color:var(--muted);
+}
+
+.online {
+    font-size:11px;
+    color:#9ce6c7;
+    margin-top:12px;
+}
+
+.main {
+    min-width:0;
+    padding:27px clamp(14px,4vw,52px) 20px;
+}
+
+.topbar {
+    max-width:1080px;
+    margin:0 auto 25px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+}
+
+.kicker {
+    font-size:10px;
+    letter-spacing:1.8px;
+    color:var(--blue);
+    font-weight:bold;
+}
+
+.topbar h1 {
+    font-size:clamp(22px,3vw,30px);
+    margin:7px 0 0;
+}
+
+.user-chip {
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:8px 13px;
+    border:1px solid var(--line);
+    border-radius:30px;
+    background:#111d33;
+    color:#cbd6e9;
+    font-size:12px;
+}
+
+.avatar {
+    width:29px;
+    height:29px;
+    border-radius:50%;
+    display:grid;
+    place-items:center;
+    background:linear-gradient(135deg,#42b8ff,#8068ff);
+}
+
+.container {max-width:1080px;margin:auto}
 
 .panel {
-    display: none;
-    background: #142239;
-    padding: 20px;
-    border-radius: 15px;
-    border: 1px solid #29415f;
+    display:none;
+    position:relative;
+    overflow:hidden;
+    min-height:520px;
+    padding:clamp(18px,3vw,30px);
+    border:1px solid var(--line);
+    border-radius:23px;
+    background:linear-gradient(145deg,#14223bdd,#0e192ddd);
+    box-shadow:0 22px 65px #0005;
 }
 
-.panel.active {
-    display: block;
+.panel:before {
+    content:"";
+    position:absolute;
+    top:0;
+    left:8%;
+    right:8%;
+    height:1px;
+    background:linear-gradient(90deg,transparent,#54bdff99,transparent);
 }
 
-h2 {
-    color: #00c8ff;
-}
+.panel.active {display:block}
 
-input, textarea {
-    width: 100%;
-    padding: 14px;
-    margin: 10px 0;
-    border: 1px solid #36506f;
-    border-radius: 10px;
-    background: #0c1729;
-    color: white;
-    font-size: 16px;
-}
+h2 {font-size:21px;margin:0 0 8px}
 
-textarea {
-    resize: vertical;
-    min-height: 90px;
+.desc {
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.6;
+    margin:0 0 20px;
 }
 
 .chat-box {
-    height: 350px;
-    overflow-y: auto;
-    padding: 12px;
-    background: #0c1729;
-    border-radius: 10px;
-    margin-bottom: 12px;
+    height:min(48vh,430px);
+    min-height:270px;
+    overflow-y:auto;
+    padding:14px;
+    border:1px solid #9ab1d51c;
+    border-radius:16px;
+    background:#07102099;
+    margin:18px 0 14px;
+}
+
+.chat-box:empty:before {
+    content:"Assalomu alaykum! HELLO AIga xush kelibsiz. Qanday yordam bera olaman?";
+    display:block;
+    max-width:78%;
+    padding:14px 16px;
+    border-radius:5px 15px 15px 15px;
+    background:#1b2d4b;
+    color:#e0ebff;
+    font-size:14px;
+    line-height:1.6;
 }
 
 .message {
-    padding: 12px;
-    margin: 10px 0;
-    border-radius: 10px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    max-width:86%;
+    padding:13px 16px;
+    margin:10px 0;
+    border-radius:15px;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    font-size:14px;
+    line-height:1.6;
 }
 
 .user {
-    background: #174c75;
-    text-align: right;
+    margin-left:auto;
+    background:linear-gradient(135deg,#176fa9,#5149a8);
+    border-bottom-right-radius:5px;
 }
 
 .ai {
-    background: #263751;
+    background:#1b2d4b;
+    border:1px solid #9ab1d51c;
+    border-bottom-left-radius:5px;
 }
+
+.input-wrap {display:flex;gap:10px}
+
+input:not([type=file]),textarea {
+    width:100%;
+    padding:14px 15px;
+    border:1px solid #9ab1d533;
+    border-radius:13px;
+    background:#091426;
+    color:white;
+    outline:none;
+    font-size:14px;
+    transition:.2s;
+}
+
+input:focus,textarea:focus {
+    border-color:#42b8ffb3;
+    box-shadow:0 0 0 3px #42b8ff18;
+}
+
+input::placeholder,textarea::placeholder {color:#7586a3}
+
+textarea {
+    min-height:120px;
+    resize:vertical;
+    line-height:1.6;
+    margin:12px 0 14px;
+}
+
+button.primary,.actions button,.generate-btn {
+    border:0;
+    border-radius:12px;
+    padding:12px 17px;
+    color:white;
+    cursor:pointer;
+    font-weight:700;
+    font-size:13px;
+    background:linear-gradient(115deg,#168fd2,#6658dc);
+    box-shadow:0 7px 20px #287dd52b;
+    transition:.2s;
+}
+
+button.primary:hover,.actions button:hover,.generate-btn:hover {
+    transform:translateY(-2px);
+    filter:brightness(1.12);
+}
+
+button.secondary {
+    background:#1b2b46;
+    box-shadow:none;
+    border:1px solid var(--line);
+}
+
+.input-wrap .primary {white-space:nowrap}
 
 .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:9px;
+    margin-top:12px;
 }
 
-.result {
-    margin-top: 18px;
-    overflow-wrap: anywhere;
-}
+.result {margin-top:18px;overflow-wrap:anywhere}
 
-.result img, .result video {
-    max-width: 100%;
-    border-radius: 12px;
-    margin-top: 12px;
+.result img,.result video {
+    display:block;
+    max-width:100%;
+    max-height:580px;
+    border-radius:16px;
+    margin-top:13px;
+    border:1px solid var(--line);
 }
 
 .status {
-    color: #9edcff;
-    margin-top: 12px;
-    white-space: pre-wrap;
+    color:#9edcff;
+    margin-top:13px;
+    white-space:pre-wrap;
+    font-size:13px;
+    line-height:1.6;
 }
 
 .small {
-    color: #91a6c0;
-    font-size: 13px;
+    color:var(--muted);
+    font-size:12px;
+    line-height:1.6;
+}
+
+.upload-box {
+    padding:17px;
+    border:1px dashed #68a9ff66;
+    border-radius:14px;
+    background:#08122588;
+    margin:12px 0;
+}
+
+input[type=file] {
+    max-width:100%;
+    color:var(--muted);
+    font-size:12px;
 }
 
 footer {
-    text-align: center;
-    padding: 25px;
-    color: #7187a4;
+    text-align:center;
+    padding:25px 8px 5px;
+    color:#667895;
+    font-size:11px;
 }
 
-@media(max-width:600px) {
-    .container {
-        padding: 12px;
+@media(max-width:760px) {
+    .app {grid-template-columns:1fr}
+
+    .sidebar {
+        padding:13px 14px 9px;
+        border-right:0;
+        border-bottom:1px solid var(--line);
+        gap:12px;
+    }
+
+    .side-card,.nav-label {display:none}
+
+    .tabs {
+        display:flex;
+        overflow-x:auto;
+        gap:6px;
+        padding-bottom:3px;
     }
 
     .tabs button {
-        flex: 1;
-        min-width: 42%;
+        width:auto;
+        white-space:nowrap;
+        padding:10px 11px;
+        font-size:12px;
     }
+
+    .tabs button.active {
+        box-shadow:inset 0 -2px #42b8ff;
+    }
+
+    .main {padding:18px 12px}
+    .topbar {margin-bottom:17px}
+
+    .user-chip {font-size:0;padding:6px}
+    .avatar {font-size:13px}
+
+    .panel {
+        min-height:480px;
+        padding:18px;
+        border-radius:18px;
+    }
+
+    .chat-box {height:43vh;min-height:250px}
+}
+
+@media(max-width:420px) {
+    .tabs button {padding:9px}
+    .nav-icon {width:auto}
+    .input-wrap {flex-direction:column}
+    .input-wrap .primary {width:100%}
+    .message {max-width:95%}
 }
 </style>
 </head>
 
 <body>
+<div class="app">
 
-<header>
-    <h1>🤖 HELLO AI</h1>
-    <p>Sizning shaxsiy sun'iy intellektingiz</p>
-</header>
+<aside class="sidebar">
 
-<div class="container">
-
-    <div class="tabs">
-        <button class="active" onclick="och('chat', this)">💬 Chat</button>
-        <button onclick="och('rasm', this)">🎨 Rasm</button>
-        <button onclick="och('matnVideo', this)">🎬 Matndan video</button>
-        <button onclick="och('rasmVideo', this)">🖼️ Rasmdan video</button>
+    <div class="brand">
+        <div class="logo">✦</div>
+        <div>
+            <strong>HELLO AI</strong>
+            <small>Sizning aqlli yordamchingiz</small>
+        </div>
     </div>
 
-    <!-- CHAT -->
-    <section id="chat" class="panel active">
-        <h2>💬 HELLO AI bilan suhbat</h2>
+    <div class="nav-label">Ish maydoni</div>
 
-        <div id="chatBox" class="chat-box"></div>
+    <nav class="tabs">
+        <button class="active" onclick="och('chat', this)">
+            <span class="nav-icon">💬</span> Chat
+        </button>
 
-        <input id="messageInput" placeholder="Xabaringizni yozing...">
+        <button onclick="och('rasm', this)">
+            <span class="nav-icon">🎨</span> Rasm yaratish
+        </button>
 
-        <div class="actions">
-            <button onclick="yuborish()">📨 Yuborish</button>
-            <button onclick="ovozniEshit()">🎤 Gapirish</button>
-            <button onclick="ovozniToxtatish()">🔇 To'xtatish</button>
+        <button onclick="och('matnVideo', this)">
+            <span class="nav-icon">🎬</span> Matndan video
+        </button>
+
+        <button onclick="och('rasmVideo', this)">
+            <span class="nav-icon">🖼️</span> Rasmdan video
+        </button>
+    </nav>
+
+    <div class="side-card">
+        <b>✨ Barcha ijodiy vositalar bir joyda</b>
+        <p>Suhbatlashing, rasmlar va videolar yarating. G'oyangizni amalga oshiring.</p>
+        <div class="online">● Yordamchi tayyor</div>
+    </div>
+
+</aside>
+
+<main class="main">
+
+    <div class="topbar">
+        <div>
+            <div class="kicker">SUN'IY INTELLEKT PLATFORMASI</div>
+            <h1>Salom! Xush kelibsiz 👋</h1>
         </div>
-    </section>
 
-    <!-- RASM -->
-    <section id="rasm" class="panel">
-        <h2>🎨 AI rasm yaratish</h2>
+        <div class="user-chip">
+            <span class="avatar">✦</span> OYATILLO
+        </div>
+    </div>
 
-        <textarea id="imagePrompt"
-            placeholder="Qanday rasm yaratamiz?"></textarea>
+    <div class="container">
 
-        <button onclick="rasmYaratish()">✨ Rasm yaratish</button>
+        <!-- CHAT -->
+        <section id="chat" class="panel active">
+            <h2>💬 HELLO AI bilan suhbat</h2>
 
-        <div id="imageStatus" class="status"></div>
-        <div id="imageResult" class="result"></div>
-    </section>
+            <p class="desc">
+                Savolingizni yozing yoki ovoz orqali yuboring.
+                HELLO AI sizga yordam beradi.
+            </p>
 
-    <!-- MATNDAN VIDEO -->
-    <section id="matnVideo" class="panel">
-        <h2>🎬 Matndan video yaratish</h2>
+            <div id="chatBox" class="chat-box"></div>
 
-        <textarea id="textVideoPrompt"
-            placeholder="Masalan: Tog'lar ustidan burgut uchmoqda..."></textarea>
+            <div class="input-wrap">
+                <input id="messageInput"
+                placeholder="Xabaringizni shu yerga yozing..."
+                autocomplete="off">
 
-        <button onclick="matndanVideo()">🎥 Video yaratish</button>
+                <button class="primary" onclick="yuborish()">
+                    Yuborish ➤
+                </button>
+            </div>
 
-        <div id="textVideoStatus" class="status"></div>
-        <div id="textVideoResult" class="result"></div>
-    </section>
+            <div class="actions">
+                <button onclick="ovozniEshit()">🎤 Gapirish</button>
+                <button class="secondary" onclick="ovozniToxtatish()">
+                    🔇 To'xtatish
+                </button>
+            </div>
+        </section>
 
-    <!-- RASMDAN VIDEO -->
-    <section id="rasmVideo" class="panel">
-        <h2>🖼️ Rasmdan video yaratish</h2>
+        <!-- RASM -->
+        <section id="rasm" class="panel">
+            <h2>🎨 AI rasm yaratish</h2>
 
-        <p class="small">Harakatlantirmoqchi bo'lgan rasmingizni tanlang.</p>
+            <p class="desc">
+                Tasavvuringizdagi rasmni so'z bilan tasvirlang.
+                HELLO AI uni yaratadi.
+            </p>
 
-        <input id="videoImage" type="file" accept="image/*">
+            <textarea id="imagePrompt"
+            placeholder="Masalan: Quyosh botayotgan paytda tog'lar orasida qizil sport mashinasi..."></textarea>
 
-        <textarea id="imageVideoPrompt"
-            placeholder="Rasmda nima harakat qilsin?"></textarea>
+            <button class="generate-btn" onclick="rasmYaratish()">
+                ✨ Rasm yaratish
+            </button>
 
-        <button onclick="rasmdanVideo()">🎞️ Video yaratish</button>
+            <div id="imageStatus" class="status"></div>
+            <div id="imageResult" class="result"></div>
+        </section>
 
-        <div id="imageVideoStatus" class="status"></div>
-        <div id="imageVideoResult" class="result"></div>
-    </section>
+        <!-- MATNDAN VIDEO -->
+        <section id="matnVideo" class="panel">
+            <h2>🎬 Matndan video yaratish</h2>
 
+            <p class="desc">
+                G'oyangizni yozing va uni harakatlanuvchi videoga aylantiring.
+            </p>
+
+            <textarea id="textVideoPrompt"
+            placeholder="Masalan: Tog'lar ustidan burgut uchmoqda, quyosh nurlari..."></textarea>
+
+            <button class="generate-btn" onclick="matndanVideo()">
+                🎥 Video yaratish
+            </button>
+
+            <div id="textVideoStatus" class="status"></div>
+            <div id="textVideoResult" class="result"></div>
+        </section>
+
+        <!-- RASMDAN VIDEO -->
+        <section id="rasmVideo" class="panel">
+            <h2>🖼️ Rasmdan video yaratish</h2>
+
+            <p class="desc">
+                Rasmingizni yuklang va unda qanday harakat bo'lishini yozing.
+            </p>
+
+            <div class="upload-box">
+                <p class="small">Harakatlantirmoqchi bo'lgan rasmingizni tanlang.</p>
+                <input id="videoImage" type="file" accept="image/*">
+            </div>
+
+            <textarea id="imageVideoPrompt"
+            placeholder="Masalan: Kamera sekin yaqinlashsin, sochlar shamolda hilpirasin..."></textarea>
+
+            <button class="generate-btn" onclick="rasmdanVideo()">
+                🎞️ Video yaratish
+            </button>
+
+            <div id="imageVideoStatus" class="status"></div>
+            <div id="imageVideoResult" class="result"></div>
+        </section>
+
+    </div>
+
+    <footer>HELLO AI © 2026 · OYATILLO tomonidan yaratildi</footer>
+
+</main>
 </div>
-
-<footer>
-    HELLO AI © 2026 | OYATILLO
-</footer>
 
 <script>
 let suhbatTarixi = [];
@@ -292,6 +619,7 @@ async function yuborish() {
     if (!text) return;
 
     xabarQosh(text, "user");
+
     suhbatTarixi.push({
         role: "user",
         content: text
@@ -329,9 +657,9 @@ async function yuborish() {
 }
 
 document.getElementById("messageInput")
-    .addEventListener("keydown", function(e) {
-        if (e.key === "Enter") yuborish();
-    });
+.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") yuborish();
+});
 
 function ovozniEshit() {
     const Recognition =
@@ -430,7 +758,6 @@ async function videoYaratish(prompt, image, status, result) {
 
         status.textContent = "⏳ Video tayyorlanmoqda...";
 
-        // Har 5 soniyada video holatini tekshirish
         for (let i = 0; i < 60; i++) {
             await new Promise(resolve => setTimeout(resolve, 5000));
 
