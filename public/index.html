@@ -67,6 +67,7 @@ button,input,textarea {font:inherit}
 }
 
 .brand strong {font-size:19px}
+
 .brand small {
     display:block;
     color:var(--muted);
@@ -331,7 +332,7 @@ button.secondary {
 
 .result {margin-top:18px;overflow-wrap:anywhere}
 
-.result img,.result video {
+.result img {
     display:block;
     max-width:100%;
     max-height:580px;
@@ -352,20 +353,6 @@ button.secondary {
     color:var(--muted);
     font-size:12px;
     line-height:1.6;
-}
-
-.upload-box {
-    padding:17px;
-    border:1px dashed #68a9ff66;
-    border-radius:14px;
-    background:#08122588;
-    margin:12px 0;
-}
-
-input[type=file] {
-    max-width:100%;
-    color:var(--muted);
-    font-size:12px;
 }
 
 footer {
@@ -453,19 +440,11 @@ footer {
         <button onclick="och('rasm', this)">
             <span class="nav-icon">🎨</span> Rasm yaratish
         </button>
-
-        <button onclick="och('matnVideo', this)">
-            <span class="nav-icon">🎬</span> Matndan video
-        </button>
-
-        <button onclick="och('rasmVideo', this)">
-            <span class="nav-icon">🖼️</span> Rasmdan video
-        </button>
     </nav>
 
     <div class="side-card">
         <b>✨ Barcha ijodiy vositalar bir joyda</b>
-        <p>Suhbatlashing, rasmlar va videolar yarating. G'oyangizni amalga oshiring.</p>
+        <p>Suhbatlashing va rasmlar yarating. G'oyangizni amalga oshiring.</p>
         <div class="online">● Yordamchi tayyor</div>
     </div>
 
@@ -533,49 +512,6 @@ footer {
 
             <div id="imageStatus" class="status"></div>
             <div id="imageResult" class="result"></div>
-        </section>
-
-        <!-- MATNDAN VIDEO -->
-        <section id="matnVideo" class="panel">
-            <h2>🎬 Matndan video yaratish</h2>
-
-            <p class="desc">
-                G'oyangizni yozing va uni harakatlanuvchi videoga aylantiring.
-            </p>
-
-            <textarea id="textVideoPrompt"
-            placeholder="Masalan: Tog'lar ustidan burgut uchmoqda, quyosh nurlari..."></textarea>
-
-            <button class="generate-btn" onclick="matndanVideo()">
-                🎥 Video yaratish
-            </button>
-
-            <div id="textVideoStatus" class="status"></div>
-            <div id="textVideoResult" class="result"></div>
-        </section>
-
-        <!-- RASMDAN VIDEO -->
-        <section id="rasmVideo" class="panel">
-            <h2>🖼️ Rasmdan video yaratish</h2>
-
-            <p class="desc">
-                Rasmingizni yuklang va unda qanday harakat bo'lishini yozing.
-            </p>
-
-            <div class="upload-box">
-                <p class="small">Harakatlantirmoqchi bo'lgan rasmingizni tanlang.</p>
-                <input id="videoImage" type="file" accept="image/*">
-            </div>
-
-            <textarea id="imageVideoPrompt"
-            placeholder="Masalan: Kamera sekin yaqinlashsin, sochlar shamolda hilpirasin..."></textarea>
-
-            <button class="generate-btn" onclick="rasmdanVideo()">
-                🎞️ Video yaratish
-            </button>
-
-            <div id="imageVideoStatus" class="status"></div>
-            <div id="imageVideoResult" class="result"></div>
         </section>
 
     </div>
@@ -728,153 +664,6 @@ async function rasmYaratish() {
     } catch (error) {
         status.textContent = "❌ " + error.message;
     }
-}
-
-async function videoYaratish(prompt, image, status, result) {
-    status.textContent = "⏳ Video yaratish boshlanmoqda...";
-    result.innerHTML = "";
-
-    try {
-        const response = await fetch("/generate-video", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                prompt,
-                image: image || undefined
-            })
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.error || "Video yaratib bo'lmadi.");
-        }
-
-        if (!data.videoId) {
-            throw new Error("Video ID olinmadi.");
-        }
-
-        status.textContent = "⏳ Video tayyorlanmoqda...";
-
-        for (let i = 0; i < 60; i++) {
-            await new Promise(resolve => setTimeout(resolve, 5000));
-
-            const check = await fetch(
-                "/video-status/" + encodeURIComponent(data.videoId)
-            );
-
-            const state = await check.json();
-
-            if (!check.ok) {
-                throw new Error(state.error || "Holatni tekshirishda xato.");
-            }
-
-            if (
-                state.status === "completed" ||
-                state.status === "succeeded" ||
-                state.status === "success"
-            ) {
-                if (!state.video) {
-                    throw new Error("Tayyor video manzili kelmadi.");
-                }
-
-                const video = document.createElement("video");
-                video.src = state.video;
-                video.controls = true;
-                video.playsInline = true;
-
-                result.appendChild(video);
-                status.textContent = "✅ Video tayyor!";
-                return;
-            }
-
-            if (
-                state.status === "failed" ||
-                state.status === "error"
-            ) {
-                throw new Error(state.error || "Video yaratilmadi.");
-            }
-
-            status.textContent =
-                "⏳ Video tayyorlanmoqda... " + (i + 1) + "/60";
-        }
-
-        status.textContent =
-            "Video hali tayyor emas. Keyinroq qayta tekshiring.";
-
-    } catch (error) {
-        status.textContent = "❌ " + error.message;
-    }
-}
-
-function matndanVideo() {
-    const prompt =
-        document.getElementById("textVideoPrompt").value.trim();
-
-    const status = document.getElementById("textVideoStatus");
-    const result = document.getElementById("textVideoResult");
-
-    if (!prompt) {
-        status.textContent = "Video tavsifini yozing!";
-        return;
-    }
-
-    videoYaratish(prompt, null, status, result);
-}
-
-async function rasmdanVideo() {
-    const file =
-        document.getElementById("videoImage").files[0];
-
-    const prompt =
-        document.getElementById("imageVideoPrompt").value.trim();
-
-    const status =
-        document.getElementById("imageVideoStatus");
-
-    const result =
-        document.getElementById("imageVideoResult");
-
-    if (!file) {
-        status.textContent = "Avval rasm tanlang!";
-        return;
-    }
-
-    if (!prompt) {
-        status.textContent = "Harakat tavsifini yozing!";
-        return;
-    }
-
-    if (!file.type.startsWith("image/")) {
-        status.textContent = "Faqat rasm faylini tanlang.";
-        return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-        status.textContent = "Rasm hajmi 5 MB dan kichik bo'lsin.";
-        return;
-    }
-
-    status.textContent = "⏳ Rasm tayyorlanmoqda...";
-
-    const reader = new FileReader();
-
-    reader.onload = function() {
-        videoYaratish(
-            prompt,
-            reader.result,
-            status,
-            result
-        );
-    };
-
-    reader.onerror = function() {
-        status.textContent = "Rasmni o'qib bo'lmadi.";
-    };
-
-    reader.readAsDataURL(file);
 }
 </script>
 
